@@ -1,3 +1,9 @@
+## [2.9.0](https://github.com/nextcloud-libraries/cdav-library/compare/v2.8.2...v2.8.3) (2026-11-30)
+
+
+### Features
+
+* allow extra request headers on create and update ([7a573ba](https://github.com/nextcloud-libraries/cdav-library/commit/7a573ba493aa58fffc092a275dbb5606c249d2bb))
 
 ## [2.8.2](https://github.com/nextcloud-libraries/cdav-library/compare/v2.8.1...v2.8.2) (2026-11-09)
 
