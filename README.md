@@ -27,9 +27,8 @@ npm run build
 ```
 ## TypeScript definitions
 
-`npm run build` generates `dist/index.d.ts` for ES modules and
-`dist/index.d.cts` for CommonJS. Development and watch builds also generate
-these files. They are included in the npm package and resolved automatically:
+`npm run build` generates `dist/index.d.mts`. The package is ESM-only.
+Development and watch builds also generate this file. It is included in the npm package and resolved automatically:
 
 ```typescript
 import DavClient from '@nextcloud/cdav-library'
