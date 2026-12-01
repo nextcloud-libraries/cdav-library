@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi, test } from 'vitest'
 import Request from '../../src/request.js'
 import * as XMLUtility from '../../src/utility/xmlUtility.js'
 import axios from '@nextcloud/axios'
+import { AxiosError } from 'axios'
 import NetworkRequestAbortedError from '../../src/errors/networkRequestAbortedError.js'
 import NetworkRequestError from '../../src/errors/networkRequestError.js'
 import NetworkRequestServerError from '../../src/errors/networkRequestServerError.js'
@@ -765,9 +766,12 @@ describe('Request', () => {
 
 	it('should reject the promise on error', async () => {
 		const axiosRequestSpy = vi.spyOn(axios, 'request')
-			.mockRejectedValueOnce({
-				request: {},
-			})
+			.mockRejectedValueOnce(new AxiosError(
+				'Network Error',
+				AxiosError.ERR_NETWORK,
+				{},
+				{},
+			))
 
 		const parser = {
 			canParse: vi.fn(),
@@ -797,10 +801,13 @@ describe('Request', () => {
 
 	it('should reject the promise on HTTP 5xx', async () => {
 		const axiosRequestSpy = vi.spyOn(axios, 'request')
-			.mockRejectedValueOnce({
-				status: 503,
-				data: 567,
-			})
+			.mockRejectedValueOnce(new AxiosError(
+				'Request failed with status code 503',
+				AxiosError.ERR_BAD_RESPONSE,
+				{},
+				{},
+				{ status: 503, data: 567, headers: { 'content-type': 'application/xml' } },
+			))
 
 		const parser = {
 			canParse: vi.fn(),
@@ -825,14 +832,18 @@ describe('Request', () => {
 		expect(response).toEqual(expect.any(NetworkRequestServerError))
 		expect(response.body).toEqual(567)
 		expect(response.status).toEqual(503)
+		expect(response.headers).toEqual({ 'content-type': 'application/xml' })
 	})
 
 	it('should reject the promise on HTTP 4xx', async () => {
 		const axiosRequestSpy = vi.spyOn(axios, 'request')
-			.mockRejectedValueOnce({
-				status: 403,
-				data: 567,
-			})
+			.mockRejectedValueOnce(new AxiosError(
+				'Request failed with status code 403',
+				AxiosError.ERR_BAD_REQUEST,
+				{},
+				{},
+				{ status: 403, data: 567, headers: { 'content-type': 'application/xml' } },
+			))
 
 		const parser = {
 			canParse: vi.fn(),
@@ -858,14 +869,18 @@ describe('Request', () => {
 		expect(response).toEqual(expect.any(NetworkRequestClientError))
 		expect(response.body).toEqual(567)
 		expect(response.status).toEqual(403)
+		expect(response.headers).toEqual({ 'content-type': 'application/xml' })
 	})
 
 	it('should reject the promise for unsuccessful HTTP requests', async () => {
 		const axiosRequestSpy = vi.spyOn(axios, 'request')
-			.mockRejectedValueOnce({
-				data: 567,
-				status: 666,
-			})
+			.mockRejectedValueOnce(new AxiosError(
+				'Request failed with status code 666',
+				AxiosError.ERR_BAD_RESPONSE,
+				{},
+				{},
+				{ status: 666, data: 567, headers: { 'content-type': 'application/xml' } },
+			))
 
 		const parser = {
 			canParse: vi.fn(),
@@ -890,6 +905,7 @@ describe('Request', () => {
 		expect(response).toEqual(expect.any(NetworkRequestHttpError))
 		expect(response.body).toEqual(567)
 		expect(response.status).toEqual(666)
+		expect(response.headers).toEqual({ 'content-type': 'application/xml' })
 	})
 
 	it('should properly handle multistatus responses - Depth 0', async () => {
