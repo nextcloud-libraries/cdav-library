@@ -63,6 +63,13 @@ export class CalendarTrashBin extends DavCollection {
 	}
 
 	async restore(uri) {
+		// Only allow restoring objects that actually belong to this trash bin.
+		// Without this check a caller-supplied uri pointing outside of this
+		// collection could be used to move another user's deleted object.
+		if (!uri.startsWith(this._url)) {
+			throw new Error('Refusing to restore object outside of this trash bin')
+		}
+
 		await this._request.move(uri, this._url + 'restore/file')
 	}
 }
