@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import axios from '@nextcloud/axios'
+import axios, { isAxiosError } from '@nextcloud/axios'
 import NetworkRequestAbortedError from './errors/networkRequestAbortedError.js'
 import NetworkRequestClientError from './errors/networkRequestClientError.js'
 import NetworkRequestError from './errors/networkRequestError.js'
@@ -293,38 +293,43 @@ export default class Request {
 				throw new NetworkRequestAbortedError({
 					body: null,
 					status: -1,
-					headers: error.headers || {},
+					headers: {},
 				})
 			}
 
-			if (error.request) {
+			if (!isAxiosError(error)) {
+				// e.g. an exception while parsing the response
+				throw error
+			}
+
+			if (!error.response) {
 				// xhr.onerror
 				throw new NetworkRequestError({
 					body: null,
 					status: -1,
-					headers: error.headers || {},
+					headers: {},
 				})
 			}
 
 			if (error.status >= 400 && error.status < 500) {
 				throw new NetworkRequestClientError({
-					body: error.data,
+					body: error.response.data,
 					status: error.status,
-					headers: error.headers || {},
+					headers: error.response.headers || {},
 				})
 			}
 			if (error.status >= 500 && error.status < 600) {
 				throw new NetworkRequestServerError({
-					body: error.data,
+					body: error.response.data,
 					status: error.status,
-					headers: error.headers || {},
+					headers: error.response.headers || {},
 				})
 			}
 
 			throw new NetworkRequestHttpError({
-				body: error.data,
+				body: error.response.data,
 				status: error.status,
-				headers: error.headers || {},
+				headers: error.response.headers || {},
 			})
 		}
 	}
