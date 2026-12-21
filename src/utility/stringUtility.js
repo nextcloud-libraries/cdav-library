@@ -1,4 +1,4 @@
-/**
+/*!
  * CDAV Library
  *
  * This library is part of the Nextcloud project
