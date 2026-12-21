@@ -1,4 +1,18 @@
-## [2.9.0](https://github.com/nextcloud-libraries/cdav-library/compare/v2.8.2...v2.8.3) (2026-11-30)
+## [3.0.1](https://github.com/nextcloud-libraries/cdav-library/compare/v3.0.0...v3.0.1) (2026-12-21)
+
+# [3.0.0](https://github.com/nextcloud-libraries/cdav-library/compare/v2.9.0...v3.0.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* read status, body and headers from axios error response ([1cec52f](https://github.com/nextcloud-libraries/cdav-library/commit/1cec52ffa5df9f37b88b1652afae0f08b8930ccd))
+
+
+### BREAKING CHANGES
+
+* update to vite 8 and @nextcloud/vite-config 3, dropping the CommonJS build ([209fa5d](https://github.com/nextcloud-libraries/cdav-library/commit/209fa5dbb0f7f7e09935b1db3fdcb7e4b63f9391)), closes [#1134](https://github.com/nextcloud-libraries/cdav-library/issues/1134)
+
+## [2.9.0](https://github.com/nextcloud-libraries/cdav-library/compare/v2.8.2...v2.9.0) (2026-11-30)
 
 
 ### Features
