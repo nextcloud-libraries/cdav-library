@@ -107,7 +107,7 @@ export class DavObject extends DAVEventListener {
 		if (!this._parent.isSameCollectionTypeAs(collection)) {
 			throw new Error('Copying an object to a collection of a different type is not supported')
 		}
-		if (!collection.isWriteable()) {
+		if (!collection.canCreateObject()) {
 			throw new Error('Can not copy object into read-only destination collection')
 		}
 
@@ -135,7 +135,7 @@ export class DavObject extends DAVEventListener {
 		if (!this._parent.isSameCollectionTypeAs(collection)) {
 			throw new Error('Moving an object to a collection of a different type is not supported')
 		}
-		if (!collection.isWriteable()) {
+		if (!collection.canCreateObject()) {
 			throw new Error('Can not move object into read-only destination collection')
 		}
 

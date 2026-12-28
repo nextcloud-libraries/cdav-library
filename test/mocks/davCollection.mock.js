@@ -15,6 +15,7 @@ const DavCollection = vi.fn().mockImplementation(function() {
 	this.delete = vi.fn();
 	this.isReadable = vi.fn();
 	this.isWriteable = vi.fn();
+	this.canCreateObject = vi.fn();
 	this.isSameCollectionTypeAs = vi.fn();
 });
 

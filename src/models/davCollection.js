@@ -261,8 +261,9 @@ export class DavCollection extends DAVEventListener {
 	 *
 	 * @return {boolean}
 	 */
+	// TODO: remove in 4.0.0
 	isReadable() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}read')
+		return this._hasAnyPrivilege('{DAV:}read')
 	}
 
 	/**
@@ -270,8 +271,9 @@ export class DavCollection extends DAVEventListener {
 	 *
 	 * @return {boolean}
 	 */
+	// TODO: remove in 4.0.0
 	isWriteable() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}write')
+		return this._hasAnyPrivilege('{DAV:}write')
 	}
 
 	/**
@@ -280,9 +282,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canModifyProperties() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}write-properties')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}write')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}write-properties', '{DAV:}write', '{DAV:}all')
 	}
 
 	/**
@@ -291,8 +291,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canReadPermissions() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}read-acl')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}read-acl', '{DAV:}all')
 	}
 
 	/**
@@ -301,8 +300,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canModifyPermissions() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}write-acl')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}write-acl', '{DAV:}all')
 	}
 
 	/**
@@ -311,9 +309,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canReadObject() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}read')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}write')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}read', '{DAV:}write', '{DAV:}all')
 	}
 
 	/**
@@ -322,9 +318,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canCreateObject() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}bind')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}write')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}bind', '{DAV:}write', '{DAV:}all')
 	}
 
 	/**
@@ -333,9 +327,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canModifyObject() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}write-content')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}write')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}write-content', '{DAV:}write', '{DAV:}all')
 	}
 
 	/**
@@ -344,9 +336,7 @@ export class DavCollection extends DAVEventListener {
 	 * @return {boolean}
 	 */
 	canDeleteObject() {
-		return this.currentUserPrivilegeSet.includes('{DAV:}unbind')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}write')
-			|| this.currentUserPrivilegeSet.includes('{DAV:}all')
+		return this._hasAnyPrivilege('{DAV:}unbind', '{DAV:}write', '{DAV:}all')
 	}
 
 	/**
@@ -362,6 +352,18 @@ export class DavCollection extends DAVEventListener {
 		const foreignDiff = foreignResourceType.find((r) => ownResourceType.indexOf(r) === -1)
 
 		return ownDiff === undefined && foreignDiff === undefined
+	}
+
+	/**
+	 * checks whether the current user has at least one of the given privileges
+	 *
+	 * @protected
+	 * @param {...string} privileges
+	 * @return {boolean} false if the server did not provide a privilege set
+	 */
+	_hasAnyPrivilege(...privileges) {
+		const granted = this.currentUserPrivilegeSet ?? []
+		return privileges.some((privilege) => granted.includes(privilege))
 	}
 
 	/**

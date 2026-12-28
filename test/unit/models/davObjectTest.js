@@ -9,6 +9,7 @@
 
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DavCollection } from "../../../src/models/davCollection.js";
 import { DavObject } from "../../../src/models/davObject.js";
 import DAVEventListener from "../../../src/models/davEventListener.js";
 import NetworkRequestClientError from "../../../src/errors/networkRequestClientError.js";
@@ -758,7 +759,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => true);
-		davCollection2.isWriteable.mockImplementation(() => true);
+		davCollection2.canCreateObject.mockImplementation(() => true);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -766,7 +767,7 @@ describe('Dav object model', () => {
 			expect(davCollection1.isSameCollectionTypeAs).toHaveBeenCalledTimes(1);
 			expect(davCollection1.isSameCollectionTypeAs).toHaveBeenCalledWith(davCollection2);
 
-			expect(davCollection2.isWriteable).toHaveBeenCalledTimes(1);
+			expect(davCollection2.canCreateObject).toHaveBeenCalledTimes(1);
 
 			expect(request.copy).toHaveBeenCalledTimes(1);
 			expect(request.copy).toHaveBeenCalledWith('/foo/bar/file-tri-tra-tralala', '/foo/bla/file-tri-tra-tralala', 0, true, {});
@@ -813,7 +814,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => false);
-		davCollection2.isWriteable.mockImplementation(() => true);
+		davCollection2.canCreateObject.mockImplementation(() => true);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -839,7 +840,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => true);
-		davCollection2.isWriteable.mockImplementation(() => false);
+		davCollection2.canCreateObject.mockImplementation(() => false);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -865,7 +866,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => true);
-		davCollection2.isWriteable.mockImplementation(() => true);
+		davCollection2.canCreateObject.mockImplementation(() => true);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -873,7 +874,7 @@ describe('Dav object model', () => {
 			expect(davCollection1.isSameCollectionTypeAs).toHaveBeenCalledTimes(1);
 			expect(davCollection1.isSameCollectionTypeAs).toHaveBeenCalledWith(davCollection2);
 
-			expect(davCollection2.isWriteable).toHaveBeenCalledTimes(1);
+			expect(davCollection2.canCreateObject).toHaveBeenCalledTimes(1);
 
 			expect(request.move).toHaveBeenCalledTimes(1);
 			expect(request.move).toHaveBeenCalledWith('/foo/bar/file-tri-tra-tralala', '/foo/bla/file-tri-tra-tralala', true, {});
@@ -921,7 +922,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => false);
-		davCollection2.isWriteable.mockImplementation(() => true);
+		davCollection2.canCreateObject.mockImplementation(() => true);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -947,7 +948,7 @@ describe('Dav object model', () => {
 		};
 
 		davCollection1.isSameCollectionTypeAs.mockImplementation(() => true);
-		davCollection2.isWriteable.mockImplementation(() => false);
+		davCollection2.canCreateObject.mockImplementation(() => false);
 		davCollection2.find.mockImplementation(() => 'copied_object');
 
 		const davObject = new DavObject(davCollection1, request, url, props, false);
@@ -955,6 +956,44 @@ describe('Dav object model', () => {
 			assert.fail('Copy was not supposed to succeed')
 		}).catch((e) => {
 			expect(e.message).toEqual('Can not move object into read-only destination collection');
+		});
+	});
+
+	describe.each(['copy', 'move'])('%s with the privileges of the destination collection', (method) => {
+		const createFixture = (destinationProps) => {
+			const request = new RequestMock();
+			const resourcetype = { '{DAV:}resourcetype': ['{DAV:}collection'] };
+			const source = new DavCollection({}, request, '/foo/bar/', resourcetype);
+			const destination = new DavCollection({}, request, '/foo/bla/', { ...resourcetype, ...destinationProps });
+			destination.find = vi.fn();
+			const davObject = new DavObject(source, request, '/foo/bar/file', {}, false);
+			return { request, destination, davObject };
+		};
+
+		it.each([
+			[['{DAV:}read', '{DAV:}bind']],
+			[['{DAV:}read', '{DAV:}write']],
+			[['{DAV:}all']],
+		])('should be allowed with %j', async (privileges) => {
+			const { request, destination, davObject } = createFixture({ '{DAV:}current-user-privilege-set': privileges });
+
+			await davObject[method](destination);
+
+			expect(request[method]).toHaveBeenCalledTimes(1);
+			expect(request[method].mock.calls[0].slice(0, 2)).toEqual(['/foo/bar/file', '/foo/bla/file']);
+		});
+
+		it.each([
+			['no bind privilege', { '{DAV:}current-user-privilege-set': ['{DAV:}read', '{DAV:}write-content', '{DAV:}unbind'] }],
+			['an empty privilege set', { '{DAV:}current-user-privilege-set': [] }],
+			['a missing privilege set', {}],
+		])('should be refused with %s', async (_, destinationProps) => {
+			const { request, destination, davObject } = createFixture(destinationProps);
+
+			await expect(davObject[method](destination)).rejects.toThrow(`Can not ${method} object into read-only destination collection`);
+
+			expect(request[method]).not.toHaveBeenCalled();
+			expect(davObject.url).toBe('/foo/bar/file');
 		});
 	});
 });
