@@ -947,6 +947,89 @@ describe('Dav collection model', () => {
 		expect(collection.isWriteable()).toEqual(false);
 	});
 
+	describe('permission checks', () => {
+		const ALL_PRIVILEGES = [
+			'all', 'read', 'write', 'write-properties', 'write-content', 'bind', 'unbind',
+			'unlock', 'read-acl', 'write-acl', 'read-current-user-privilege-set',
+		];
+
+		const createCollection = (privileges) => new DavCollection({}, new RequestMock(), '/foo/bar/folder', {
+			'{DAV:}resourcetype': ['{DAV:}collection'],
+			'{DAV:}current-user-privilege-set': privileges.map((privilege) => `{DAV:}${privilege}`),
+		});
+
+		// Each method with the complete list of privileges that grant it on their own
+		describe.each([
+			['isReadable', ['read']],
+			['isWriteable', ['write']],
+			['canModifyProperties', ['write-properties', 'write', 'all']],
+			['canReadPermissions', ['read-acl', 'all']],
+			['canModifyPermissions', ['write-acl', 'all']],
+			['canReadObject', ['read', 'write', 'all']],
+			['canCreateObject', ['bind', 'write', 'all']],
+			['canModifyObject', ['write-content', 'write', 'all']],
+			['canDeleteObject', ['unbind', 'write', 'all']],
+		])('%s', (method, grantedBy) => {
+			it.each(ALL_PRIVILEGES.map((privilege) => [privilege, grantedBy.includes(privilege)]))('should handle only {DAV:}%s being granted - %s', (privilege, expected) => {
+				expect(createCollection([privilege])[method]()).toBe(expected);
+			});
+
+			it('should return false if all other privileges are granted', () => {
+				const others = ALL_PRIVILEGES.filter((privilege) => !grantedBy.includes(privilege));
+				expect(createCollection(others)[method]()).toBe(false);
+			});
+
+			it('should return false if no privileges are granted', () => {
+				expect(createCollection([])[method]()).toBe(false);
+			});
+
+			it.each([undefined, null])('should return false if the privilege set is %s', (privilegeSet) => {
+				const collection = createCollection([]);
+				collection._props['{DAV:}current-user-privilege-set'] = privilegeSet;
+				expect(collection[method]()).toBe(false);
+			});
+
+			it('should return false if the privilege set is missing from the properties', () => {
+				const collection = new DavCollection({}, new RequestMock(), '/foo/bar/folder', {});
+				expect(collection[method]()).toBe(false);
+			});
+
+			it('should ignore privileges of the same name in another namespace', () => {
+				const collection = createCollection([]);
+				collection._props['{DAV:}current-user-privilege-set'] = grantedBy.map((privilege) => `{http://example.com/ns}${privilege}`);
+				expect(collection[method]()).toBe(false);
+			});
+		});
+
+		it.each([
+			[['read', 'write'], true, true, true],
+			[['all'], true, true, true],
+			[['read', 'bind', 'write-content', 'unbind'], true, true, true],
+			[['read', 'bind', 'write-content'], true, true, false],
+			[['read', 'write-properties'], false, false, false],
+		])('should determine the object permissions for %j', (privileges, canCreate, canModify, canDelete) => {
+			const collection = createCollection(privileges);
+			expect(collection.canCreateObject()).toBe(canCreate);
+			expect(collection.canModifyObject()).toBe(canModify);
+			expect(collection.canDeleteObject()).toBe(canDelete);
+		});
+
+		it('should use the current privileges after the properties were refreshed', async () => {
+			const collection = createCollection(['read']);
+			expect(collection.canCreateObject()).toBe(false);
+
+			collection._request.propFind.mockResolvedValue({
+				status: 207,
+				body: { '{DAV:}current-user-privilege-set': ['{DAV:}read', '{DAV:}bind'] },
+				headers: {},
+			});
+			await collection._updatePropsFromServer();
+
+			expect(collection.canCreateObject()).toBe(true);
+			expect(collection.canDeleteObject()).toBe(false);
+		});
+	});
+
 	it('should expose the property displayname', () => {
 		const parent = {
 			'findAll': vi.fn(),
